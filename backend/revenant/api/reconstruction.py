@@ -8,7 +8,14 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from revenant.api.deps import AdminActor, CurrentProject, DbSession, require_admin
+from revenant.api.deps import (
+    AdminActor,
+    CurrentProject,
+    DbSession,
+    get_settings,
+    require_admin,
+)
+from revenant.config import Settings
 from revenant.db.models import (
     Behaviour,
     Gap,
@@ -18,6 +25,7 @@ from revenant.db.models import (
     Reconstruction,
 )
 from revenant.reconstruction.service import ReconstructionService
+from revenant.verification.service import VerificationService
 
 router = APIRouter(prefix="/api/v1/projects/{project_id}", tags=["reconstruction"],
                    dependencies=[Depends(require_admin)])
@@ -158,7 +166,9 @@ def _invariant(row: Invariant, names: Names) -> dict[str, Any]:
             "evidence_refs": _refs(row.evidence_refs, names), "status": row.status}
 
 
-def _behaviour(row: Behaviour, names: Names) -> dict[str, Any]:
+def _behaviour(row: Behaviour, names: Names,
+               states: dict[str, Any] | None = None) -> dict[str, Any]:
+    state = (states or {}).get(row.id)
     return {"id": row.id, "reconstruction_id": row.reconstruction_id, "key": row.key,
             "kind": row.kind, "endpoint_id": row.endpoint_id, "endpoint": row.endpoint_ref,
             "group": "endpoint" if row.endpoint_ref else "project",
@@ -166,8 +176,12 @@ def _behaviour(row: Behaviour, names: Names) -> dict[str, Any]:
             "has_evidence": bool(row.evidence_refs) and row.kind != "unsupported",
             "scope": row.scope, "scope_note": row.scope_note,
             "unsupported_reason": row.unsupported_reason,
-            # No verification run exists yet, so nothing has been assessed.
-            "state": "not_assessed", "state_reason": "no verification run on this inventory"}
+            # Before the first run on this inventory nothing has been assessed.
+            "state": state.state if state else "not_assessed",
+            "state_reason": state.reason if state else "no verification run on this inventory",
+            "partially_verified": state.partial if state else False,
+            "checks_executed": state.checks_executed if state else 0,
+            "checks_planned_executable": state.checks_planned_executable if state else 0}
 
 
 def _page(items: list[Any], limit: int, offset: int) -> dict[str, Any]:
@@ -350,15 +364,21 @@ def reject_invariant(invariant_id: str, project: CurrentProject, session: DbSess
 
 
 @router.get("/behaviours")
-def list_behaviours(project: CurrentProject, session: DbSession, limit: Limit = 200,
-                    offset: Offset = 0) -> dict[str, Any]:
+def list_behaviours(project: CurrentProject, session: DbSession,
+                    settings: Annotated[Settings, Depends(get_settings)],
+                    limit: Limit = 200, offset: Offset = 0) -> dict[str, Any]:
     service = ReconstructionService(session)
     record = service.require_latest(project.id)
     names = service.filenames(project.id)
-    page = _page([_behaviour(row, names) for row in service.behaviours(record.id)], limit, offset)
+    verification = VerificationService(session, settings)
+    run = verification.latest_for(record.id)
+    states = verification.states(run.id) if run else {}
+    page = _page([_behaviour(row, names, states) for row in service.behaviours(record.id)],
+                 limit, offset)
     return {**page, "reconstruction_id": record.id, "inventory_size": record.inventory_size,
             "inventory_fingerprint": record.inventory_fingerprint,
-            "stale": service.is_stale(project, record)}
+            "stale": service.is_stale(project, record),
+            "verification_run_id": run.id if run else None}
 
 
 @router.patch("/behaviours/{behaviour_id}")

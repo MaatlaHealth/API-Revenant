@@ -148,7 +148,9 @@ def test_the_demonstration_compiles_into_a_valid_document(
     assert project["status"] == "adapter_ready"
     steps = {step["key"]: step for step in project["workflow"]}
     assert steps["adapter"]["complete"] is True
-    assert steps["verification"]["blocked_by"] == "Not available in this build yet."
+    assert steps["verification"] == {"key": "verification", "title": "Verify",
+                                     "complete": False, "available": True, "blocked_by": None}
+    assert steps["runtime"]["available"] is True and steps["runtime"]["complete"] is False
     assert get(client, admin, project_id, "/activity")["items"][0]["action"] == "adapter.compile"
 
 

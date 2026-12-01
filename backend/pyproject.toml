@@ -26,6 +26,10 @@ dependencies = [
   # Slice 3: evidence import.
   "pyyaml>=6.0,<7",
   "python-multipart>=0.0.9",
+  # Slice 7: an independent, third-party JSON Schema validator for the oracles.
+  "jsonschema>=4.23,<5",
+  # Slice 7: property checks generate requests with Hypothesis at run time.
+  "hypothesis>=6.100",
 ]
 
 [project.optional-dependencies]
@@ -34,8 +38,7 @@ dev = [
   "ruff>=0.6",
   "mypy>=1.11",
   "types-PyYAML",
-  # Slice 5: property tests of the transformation engine.
-  "hypothesis>=6.100",
+  "types-jsonschema",
 ]
 
 [tool.setuptools.packages.find]

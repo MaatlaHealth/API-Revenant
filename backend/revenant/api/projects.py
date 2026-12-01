@@ -16,7 +16,13 @@ from sqlalchemy.orm import Session
 from revenant import audit
 from revenant.api.deps import AdminActor, CurrentProject, DbSession, get_settings, require_admin
 from revenant.config import Settings
-from revenant.db.models import AdapterVersion, AuditRecord, Project, Reconstruction
+from revenant.db.models import (
+    AdapterVersion,
+    AuditRecord,
+    Project,
+    Reconstruction,
+    VerificationRun,
+)
 from revenant.errors import Conflict, OutboundBlocked, UnsafeUrl
 from revenant.evidence.service import EvidenceService
 from revenant.runtime.service import after_commit
@@ -112,6 +118,7 @@ def validate_base_url(url: str, settings: Settings, resolver: Resolver) -> str:
 def workflow(
     project: Project, counts: dict[str, int], missing_codes: set[str],
     reconstruction: Reconstruction | None = None, adapter_current: bool = False,
+    verified: bool = False,
 ) -> list[WorkflowStep]:
     """Which steps are done and what blocks the next one. Computed from stored data."""
     legacy_spec = "no_specification:legacy" not in missing_codes
@@ -149,12 +156,15 @@ def workflow(
         key="adapter", title="Compile the adapter", complete=compiled, available=reconstructed,
         blocked_by=None if reconstructed else "Requires the previous step."))
     steps.append(WorkflowStep(
-        key="verification", title="Verify", complete=False, available=False,
-        blocked_by="Not available in this build yet." if compiled
-        else "Requires the previous step."))
-    steps.append(WorkflowStep(key="runtime", title="Run the compatibility runtime",
-                              complete=False, available=False,
-                              blocked_by="Requires the previous step."))
+        key="verification", title="Verify", complete=compiled and verified, available=compiled,
+        blocked_by=None if compiled else "Requires an adapter compiled from the current "
+                                         "reconstruction."))
+    # The runtime needs an adapter. Verifying first is advised, not enforced.
+    steps.append(WorkflowStep(
+        key="runtime", title="Run the compatibility runtime",
+        complete=project.status == "running", available=compiled,
+        blocked_by=None if compiled else "Requires an adapter compiled from the current "
+                                         "reconstruction."))
     return steps
 
 
@@ -168,12 +178,16 @@ def describe(project: Project, service: EvidenceService) -> ProjectOut:
     compiled = latest is not None and service.session.scalar(
         select(AdapterVersion.id).where(AdapterVersion.reconstruction_id == latest.id)
         .limit(1)) is not None
+    verified = latest is not None and service.session.scalar(
+        select(VerificationRun.id).where(VerificationRun.reconstruction_id == latest.id,
+                                         VerificationRun.status == "completed")
+        .limit(1)) is not None
     return ProjectOut(
         id=project.id, slug=project.slug, name=project.name, description=project.description,
         legacy_name=project.legacy_name, replacement_name=project.replacement_name,
         replacement_base_url=project.replacement_base_url, is_demo=project.is_demo,
         status=project.status, evidence_version=project.evidence_version, evidence=counts,
-        workflow=workflow(project, counts, codes, latest, compiled),
+        workflow=workflow(project, counts, codes, latest, compiled, verified),
         created_at=project.created_at, updated_at=project.updated_at,
     )
 

@@ -14,6 +14,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -579,3 +580,132 @@ class InstanceLease(Base):
     released: Mapped[bool] = mapped_column(Boolean, default=True)
     handover_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     handover_requested_by: Mapped[str | None] = mapped_column(String(64))
+
+
+# ---- slice 7: verification -------------------------------------------------------------
+
+RUN_STATUSES = ("queued", "running", "completed", "errored")
+CHECK_OUTCOMES = ("passed", "failed", "unresolved", "skipped", "error")
+CHECK_CATEGORIES = ("replay_offline", "contract", "property", "integration")
+BEHAVIOUR_STATES = ("verified", "failed", "not_executed", "unresolved", "not_assessed")
+
+
+class VerificationTarget(Base):
+    """The declared test target of a project. Every permission starts disabled."""
+
+    __tablename__ = "verification_targets"
+    __table_args__ = (UniqueConstraint("project_id"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    base_url: Mapped[str] = mapped_column(String(2000))
+    label: Mapped[str] = mapped_column(String(200), default="")
+    allow_replay_traffic: Mapped[bool] = mapped_column(Boolean, default=False)
+    allow_generated_traffic: Mapped[bool] = mapped_column(Boolean, default=False)
+    # A modifier: consulted only together with a source permission.
+    allow_state_changing_traffic: Mapped[bool] = mapped_column(Boolean, default=False)
+    sandbox_headers: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    reset_path: Mapped[str | None] = mapped_column(String(500))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+
+class VerificationRun(Base):
+    """One verification run. Once completed or errored it is never modified."""
+
+    __tablename__ = "verification_runs"
+    __table_args__ = (
+        UniqueConstraint("project_id", "sequence"),
+        CheckConstraint(_in("status", RUN_STATUSES), name="status"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"))
+    sequence: Mapped[int] = mapped_column(Integer)
+    adapter_version_id: Mapped[str] = mapped_column(
+        ForeignKey("adapter_versions.id", ondelete="CASCADE")
+    )
+    reconstruction_id: Mapped[str] = mapped_column(
+        ForeignKey("reconstructions.id", ondelete="CASCADE")
+    )
+    status: Mapped[str] = mapped_column(String(16), default="queued")
+    layers: Mapped[list[Any]] = mapped_column(PortableJSON, default=list)
+    # Everything the run used, as it was when the run started.
+    config: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    target: Mapped[dict[str, Any] | None] = mapped_column(PortableJSON)
+    evidence_version: Mapped[int] = mapped_column(Integer)
+    evidence_fingerprint: Mapped[str] = mapped_column(String(64))
+    inventory_size: Mapped[int] = mapped_column(Integer)
+    inventory_fingerprint: Mapped[str] = mapped_column(String(64))
+    # Hash of the fixtures, contracts and invariants used as oracles, taken at
+    # start and checked again at the end: verification must not alter evidence.
+    oracle_fingerprint: Mapped[str] = mapped_column(String(64))
+    formula_version: Mapped[str] = mapped_column(String(16))
+    weights: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    summary: Mapped[dict[str, Any] | None] = mapped_column(PortableJSON)
+    state_changing_traffic: Mapped[dict[str, Any] | None] = mapped_column(PortableJSON)
+    behavioural_compatibility: Mapped[float | None] = mapped_column(Float)
+    evidence_coverage: Mapped[float | None] = mapped_column(Float)
+    incomplete: Mapped[bool] = mapped_column(Boolean, default=False)
+    error: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class TestResult(Base):
+    """One planned check and how it ended. Every planned check has one row."""
+
+    __tablename__ = "test_results"
+    __test__ = False  # not a pytest class
+    __table_args__ = (
+        CheckConstraint(_in("outcome", CHECK_OUTCOMES), name="outcome"),
+        CheckConstraint(_in("category", CHECK_CATEGORIES), name="category"),
+        Index("ix_test_results_run_id_outcome", "run_id", "outcome"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    run_id: Mapped[str] = mapped_column(ForeignKey("verification_runs.id", ondelete="CASCADE"))
+    position: Mapped[int] = mapped_column(Integer)
+    behaviour_id: Mapped[str] = mapped_column(ForeignKey("behaviours.id", ondelete="CASCADE"))
+    behaviour_key: Mapped[str] = mapped_column(String(700))
+    endpoint_id: Mapped[str | None] = mapped_column(String(36))
+    group_key: Mapped[str] = mapped_column(String(700))
+    layer: Mapped[str] = mapped_column(String(16))
+    category: Mapped[str] = mapped_column(String(16))
+    traffic_source: Mapped[str | None] = mapped_column(String(16))
+    effect: Mapped[str | None] = mapped_column(String(16))
+    name: Mapped[str] = mapped_column(String(700))
+    outcome: Mapped[str] = mapped_column(String(16))
+    oracle: Mapped[str] = mapped_column(String(32))
+    evidence_overlap: Mapped[bool] = mapped_column(Boolean, default=False)
+    ignored_fields: Mapped[int] = mapped_column(Integer, default=0)
+    detail: Mapped[dict[str, Any]] = mapped_column(default=dict)
+    evidence_refs: Mapped[list[Any]] = mapped_column(PortableJSON, default=list)
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class VerificationBehaviourState(Base):
+    """The state of one behaviour in one run. Written once."""
+
+    __tablename__ = "verification_behaviour_states"
+    __table_args__ = (CheckConstraint(_in("state", BEHAVIOUR_STATES), name="state"),)
+
+    run_id: Mapped[str] = mapped_column(
+        ForeignKey("verification_runs.id", ondelete="CASCADE"), primary_key=True
+    )
+    behaviour_id: Mapped[str] = mapped_column(
+        ForeignKey("behaviours.id", ondelete="CASCADE"), primary_key=True
+    )
+    behaviour_key: Mapped[str] = mapped_column(String(700))
+    group_key: Mapped[str] = mapped_column(String(700))
+    # Copied when the run started, so a later scope change cannot alter the run.
+    scope: Mapped[str] = mapped_column(String(16))
+    state: Mapped[str] = mapped_column(String(16))
+    partial: Mapped[bool] = mapped_column(Boolean, default=False)
+    reason: Mapped[str] = mapped_column(Text, default="")
+    checks_planned_executable: Mapped[int] = mapped_column(Integer, default=0)
+    checks_executed: Mapped[int] = mapped_column(Integer, default=0)
+    checks_unresolved: Mapped[int] = mapped_column(Integer, default=0)

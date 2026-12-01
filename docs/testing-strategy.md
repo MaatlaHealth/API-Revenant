@@ -1,6 +1,6 @@
 # Testing Strategy
 
-Revision 12 (slices 1 to 6 implemented).
+Revision 13 (slices 1 to 7 implemented).
 
 This document covers two different things that must not be confused:
 
@@ -474,6 +474,24 @@ Tests in this slice that say "real servers" start the NovaPay simulator and the 
 | Control | Start refused with the specific reason until an adapter, the credential and a key exist, with nothing half-started; stop and start; host registration refuses nine kinds of unacceptable host and six spellings of a taken one; the seed is idempotent and does not take over an ordinary project |
 
 `backend/tests/mutation/runtime_mutation_check.py` weakens fifty-nine rules of the runtime one at a time.
+
+### Implemented so far (slice 7)
+
+| Area | Tests |
+|---|---|
+| Permission matrix, on the target | For each of the eight combinations of the three permissions, a full run against the real simulator: what the simulator received (requests, payments created, refunds, receipts issued, read from the simulator itself) is exactly what the matrix allows; the report discloses the same; verification traffic stays in its own sandbox |
+| Permission matrix, pure | Exhaustive over permissions, source and effect; state-changing permission alone sends nothing; no target and unrecognised inputs send nothing; a property test that unknown is treated exactly as state-changing |
+| Classification | The truth table over eight methods on each side and four declarations; a missing route is unknown; a hand-built document declaring read-only on an unsafe method is still state-changing; sequences take their strictest step |
+| Dispatcher | Classifies from the pinned document and the request; a plan altered to mark state-changing checks read-only is overruled, recorded as `blocked_unauthorised_request`, and nothing reaches the transport; the snapshot cannot be changed; a property test over arbitrary requests and permissions |
+| Side-effecting GET and unknown operations | With replay permission alone the receipt operation is skipped and the simulator's receipt counter stays at zero; the undeclared events operation is unknown, skipped the same way and listed in the report |
+| Offline run | No target: nothing is sent; twenty replay checks and ten contract checks pass; live and generated checks are skipped with `no_test_target`; the summary carries both metrics, every denominator, the five states, the three lists and the traffic disclosure |
+| Full run | With every permission granted, exactly one behaviour fails (the body of the `401` for a request without credentials), by two independent oracles; the reset is performed and recorded; generated checks run; neither credential appears in anything stored |
+| The verifier can fail | Seven deliberately broken adapters (wrong field, wrong enum value, scaled amount, wrong type, wrong error code, off-by-one cursor, rejected replacement credential) are each caught in the stated layer; the unbroken adapter has no failures |
+| Scoring | The worked example reproduces exactly; each state rule; undefined metrics are `None`; groups, categories, the project-level group, the overlap-excluded figure and the incomplete flag; property tests that states always sum to the inventory, that unknown behaviour never raises a metric, and that a failed check never raises compatibility or lowers coverage |
+| Oracles | An import check that the oracles package uses neither the engine nor the adapter nor anything else in the product; schema violations by place and rule; every kind of difference; only declared normalisation, counted; an empty comparison is not a pass; echo, pagination and error invariants |
+| Lifecycle | Refused on a stale reconstruction; permissions taken from the snapshot; a failed reset blocks what is not read-only; a completed run's rows are byte-identical after new evidence, a new reconstruction and a scope change, and every attempt to modify it returns `409 immutable`; the evidence-changed label is computed at read time; out-of-scope behaviours stay in the inventory as not assessed; an accepted gap stays unresolved; an interrupted run is marked errored at start-up |
+
+`backend/tests/mutation/verification_mutation_check.py` weakens fifty-four rules of verification one at a time (for example: send without a permission, treat unknown as read-only, classify by method alone, let the dispatcher trust the plan, count an empty comparison as a pass, let passes mask a failure, report zero instead of undefined).
 
 ### End-to-end acceptance test
 

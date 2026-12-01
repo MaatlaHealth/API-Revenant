@@ -164,6 +164,9 @@ Enumerated deterministically from evidence when reconstruction runs. The set of 
 One row per (run, behaviour): `run_id FK`, `behaviour_id FK` — **primary key** `(run_id, behaviour_id)`; `behaviour_key` and `scope` (copied at run start, so later changes cannot alter the run); `state` (`verified`, `failed`, `not_executed`, `unresolved`, `not_assessed`); `partial` bool (true for a verified behaviour with at least one skipped or errored check); `reason` (for `not_executed`: `skipped` / `error`; for `unresolved` and `not_assessed`: the specific reason); `checks_planned_executable`, `checks_executed`, `checks_unresolved`. A run has exactly one row for every behaviour in the inventory it started with, so the five state counts always sum to the inventory size. Rows are written once and never updated.
 
 ### verification_runs
+
+*As implemented:* the columns below describe the design. The stored table keeps the provenance columns (`reconstruction_id`, `adapter_version_id`, `evidence_version`, `evidence_fingerprint`, `inventory_size`, `inventory_fingerprint`, `formula_version`, `weights`, `config`, `target`, `layers`, `status`, timestamps), `oracle_fingerprint` (the hash of fixtures, contract schemas and invariants, checked at start and at the end), `state_changing_traffic`, `incomplete`, `behavioural_compatibility`, `evidence_coverage`, and one `summary` JSON document holding the state counts, check totals, per-category and per-group figures, both metrics with their denominators and the three lists. `config` holds the layers, the Hypothesis settings and the scope of every behaviour as it was when the run started.
+
 | Column | Notes |
 |---|---|
 | id, project_id FK, adapter_version_id FK | |

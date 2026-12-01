@@ -105,7 +105,8 @@ def test_workflow_shows_what_is_done_and_what_blocks_the_next_step(
     assert steps["legacy_specification"]["available"] is True
     assert steps["reconstruction"]["available"] is False
     assert steps["reconstruction"]["blocked_by"] == "Import the legacy specification first."
-    assert steps["runtime"]["blocked_by"] == "Requires the previous step."
+    assert steps["runtime"]["blocked_by"] == (
+        "Requires an adapter compiled from the current reconstruction.")
 
 
 def test_update_project(client: TestClient, admin: dict[str, str]) -> None:

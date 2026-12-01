@@ -1,6 +1,6 @@
 # API Revenant — Technical Architecture
 
-Status: Stage 1 design, revision 6. Implementation status: slices 1 to 6 (everything up to and including the compatibility runtime, the instance lease and the trace pipeline) are implemented and tested; verification (§5, §6) and the frontend are still design. Where the implementation differs from this document, §4.12 says how. See `README.md` for what exists.
+Status: Stage 1 design, revision 6. Implementation status: slices 1 to 7 (everything except the frontend and deployment) are implemented and tested. Where the implementation differs from this document, §4.12 and §5.5 say how. See `README.md` for what exists.
 
 ## 1. System overview
 
@@ -606,6 +606,19 @@ The demonstration simulator implements both (see `demo-environment.md`).
 - `read_only` is a human assertion. The product records who made it and enforces the method floor, but it cannot prove that an operation has no side effects.
 - Volume, rate limits and cost on a real sandbox are the operator's responsibility.
 
+### 5.5 As implemented (slice 7)
+
+- **How live traffic reaches the runtime.** A run builds a private copy of the runtime proxy — the same code that serves legacy clients — loaded with the run's pinned adapter version and pointed at the test target. Requests enter it in-process exactly as host-entry requests do; the upstream leg is real HTTP through the outbound guard, with the target's sandbox headers added. The network hop from a client to the runtime is therefore not part of verification; it is covered by the runtime's own tests. Verification traffic is not stored as runtime events.
+- **The credential a run presents.** Legacy-client keys are stored as hashes and cannot be presented by anyone, so each run generates its own key, held in memory for the run only, and registers its verifier in the private proxy. Inbound verification, carrier removal and the leak check run as for a real client.
+- **Layer C contains** live replay of every legacy fixture, one request without credentials per authenticated operation, and a three-page walk of each paginated operation. Multi-step stateful sequences (create, retrieve, list, refund) and upstream timeout or refusal are not verification checks.
+- **Generated checks** cover echo and pagination invariants. A generated request is a recorded successful request with one value varied: numbers are varied freely, other values are drawn from the values recorded for that field. When no generated example produces a response the invariant applies to, the check is `skipped` with that reason; it is never counted as passed.
+- **Contract checks** validate the legacy-shaped responses produced by offline replay and by live replay against the legacy specification's own response schema, with the `jsonschema` library. They do not cover generated cases or response headers. If neither layer produced a response for a fixture, its contract check is `skipped`.
+- **Normalisation** is the `variable_fields` declared in each fixture. There are no project-level normalisation settings.
+- **The dispatcher** recomputes each request's effect from the pinned adapter document and the request's own method and path, and consults the permission snapshot, before handing it to the proxy. A disagreement with the plan is recorded as `error` with `blocked_unauthorised_request`.
+- **A run needs an adapter compiled from the current reconstruction.** An adapter from an earlier reconstruction is refused, because its mappings and the inventory would describe different evidence.
+- **Storage.** A run stores its computed summary as one JSON document, written once, together with one row per check and one row per behaviour state. The oracles (fixtures, contract schemas, invariants) are hashed when the run starts and again before results are written; a difference fails the run.
+- **Tested against the fictional simulator only.** Nothing here has been run against a real sandbox.
+
 ## 6. Scoring
 
 Two metrics are published and kept separate. **Behavioural compatibility** says how well the adapter matched where it was tested. **Evidence coverage** says how much of the legacy behaviour has evidence behind it at all. Neither is ever shown without its denominators and the full state breakdown, so a good compatibility figure cannot hide behaviour that is unknown or untested.
@@ -742,7 +755,7 @@ Inventory N = 20 behaviours, evidence version 7.
 
 | State | Count | Detail |
 |---|---|---|
-| Verified (P) | 12 | 11 fully; 1 partially (its replay and contract checks passed, its property check was skipped) |
+| Verified (P) | 12 | 11 fully; 1 partially (its replay check passed, its property check was skipped) |
 | Failed (F) | 1 | One offline replay check failed |
 | Not executed (X) | 2 | Two behaviours whose only checks are property tests; generated traffic not authorised, so skipped |
 | Unresolved (U) | 3 | Two documented status codes without fixtures; one open gap |

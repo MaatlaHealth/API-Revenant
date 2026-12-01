@@ -133,34 +133,34 @@ Rules for every slice:
   - _Requirements: 9.4, 12.3_
 - [x] 6.13 End-to-end acceptance test (before fails, after succeeds, checksum equal, host entry exercised with an explicit `Host` header)
   - _Requirements: 9.2, 9.3, 9.4_
-- [ ] 6.14 Runtime test tables from `docs/testing-strategy.md`: hostname routing and host security; authentication; query-parameter credentials; trace pipeline; worker constraint and instance lease including handover and stale-process cases; request lifetime and in-flight requests; randomised mutual-exclusion test within the assumptions and the tests that demonstrate the documented limits; resilience
+- [ ] 6.14 *(Partly done. Most of these tables are covered by the slice 6 tests listed in `docs/testing-strategy.md`. Not written: the randomised mutual-exclusion test and the tests that demonstrate the documented limits of the lease.)* Runtime test tables from `docs/testing-strategy.md`: hostname routing and host security; authentication; query-parameter credentials; trace pipeline; worker constraint and instance lease including handover and stale-process cases; request lifetime and in-flight requests; randomised mutual-exclusion test within the assumptions and the tests that demonstrate the documented limits; resilience
   - _Requirements: 7.4, 7.5, 7.6, 7.9, 7.10, 7.12, 7.14, 7.15, 7.16, 7.17, 7.18, 7.19, 7.20, 7.21, 7.22, 7.23, 7.24, 7.25, 7.26, 7.27, 7.28, 7.29, 7.30, 7.31, 7.32, 7.33, 7.34, 7.35, 7.36, 7.37, 7.38, 7.39, 6.9, 6.10, 6.11, 6.13, 6.14, 6.15, 6.16, 6.17, 6.18_
 
 ## Slice 7 — Independent verification
 
 *Done when:* a verification run on the demonstration produces both metrics with all denominators, lists unresolved, unknown and partially verified items, and the permission matrix is proven by tests that assert on what the simulator received.
 
-- [ ] 7.1 Planner: deterministic enumeration of checks from the behaviour inventory, fixtures and invariants; every check linked to one behaviour and one group; refusal on a stale reconstruction; snapshot of evidence version, inventory, scopes, configuration and permissions at run start
+- [x] 7.1 Planner: deterministic enumeration of checks from the behaviour inventory, fixtures and invariants; every check linked to one behaviour and one group; refusal on a stale reconstruction; snapshot of evidence version, inventory, scopes, configuration and permissions at run start
   - _Requirements: 8.5, 8.14, 8.24, 8.25_
-- [ ] 7.2 Independent oracles package (schema validation with `jsonschema`, diff with declared normalisation, invariant checker, value lookup) and the architecture test forbidding imports of `transform` and `adapter`
+- [x] 7.2 Independent oracles package (schema validation with `jsonschema`, diff with declared normalisation, invariant checker, value lookup) and the architecture test forbidding imports of `transform` and `adapter`
   - _Requirements: 8.2, 8.3, 8.12_
-- [ ] 7.3 Layer A: offline fixture replay (request-side schema validation, response-side replay of paired recordings), evidence-overlap flag; sends nothing and needs no permission
+- [x] 7.3 Layer A: offline fixture replay (request-side schema validation, response-side replay of paired recordings), evidence-overlap flag; sends nothing and needs no permission
   - _Requirements: 8.1, 8.13, 8.33_
-- [ ] 7.4 Traffic permissions: `allow_replay_traffic`, `allow_generated_traffic`, `allow_state_changing_traffic`, all disabled by default; the permission matrix as one pure function; audit record on change; specific skip reasons
+- [x] 7.4 Traffic permissions: `allow_replay_traffic`, `allow_generated_traffic`, `allow_state_changing_traffic`, all disabled by default; the permission matrix as one pure function; audit record on change; specific skip reasons
   - _Requirements: 8.10, 8.23, 8.30, 8.31, 8.32, 8.33_
-- [ ] 7.5 Operation classification: `effective_effect` (declared effect from the pinned adapter version, unknown treated as state-changing, HTTP method as a floor, method alone never read-only); whole-sequence classification
+- [x] 7.5 Operation classification: `effective_effect` (declared effect from the pinned adapter version, unknown treated as state-changing, HTTP method as a floor, method alone never read-only); whole-sequence classification
   - _Requirements: 8.34, 8.35, 8.36_
-- [ ] 7.6 Enforcement: planner-level skipping with reason and effect; dispatcher that independently re-derives the decision immediately before each send; target sandbox headers and reset request
+- [x] 7.6 Enforcement: planner-level skipping with reason and effect; dispatcher that independently re-derives the decision immediately before each send; target sandbox headers and reset request
   - _Requirements: 8.37, 8.39_
-- [ ] 7.7 Layer B: contract checks; Hypothesis property tests subject to the generated-traffic and state-changing permissions
+- [x] 7.7 Layer B: contract checks; Hypothesis property tests subject to the generated-traffic and state-changing permissions. *Generated checks cover echo and pagination invariants; requests are variations of recorded successful requests. Contract checks cover responses produced by offline replay and live replay, not generated cases, and do not check headers.*
   - _Requirements: 8.3, 8.4, 8.10, 8.32_
-- [ ] 7.8 Layer C: live recorded and scripted traffic through the runtime, read-only with replay permission alone
+- [x] 7.8 Layer C: live recorded and scripted traffic through the runtime, read-only with replay permission alone. *Implemented: live replay of every fixture, a no-credential request per authenticated operation, and a three-page walk. Not implemented: multi-step stateful sequences (create, retrieve, list, refund) and upstream timeout or refusal as verification checks.*
   - _Requirements: 8.9, 8.10, 8.23, 8.31_
-- [ ] 7.9 Scoring: five behaviour states with the fully/partially verified split; behavioural compatibility over endpoint groups and the project-level group (all and overlap-excluded); tested share; checks executed of planned executable; evidence coverage; null handling; incomplete flag; stored weights and formula version; summary schema that requires both metrics with all denominators
+- [x] 7.9 Scoring: five behaviour states with the fully/partially verified split; behavioural compatibility over endpoint groups and the project-level group (all and overlap-excluded); tested share; checks executed of planned executable; evidence coverage; null handling; incomplete flag; stored weights and formula version; summary schema that requires both metrics with all denominators
   - _Requirements: 8.6, 8.7, 8.15, 8.16, 8.17, 8.18, 8.19, 8.20, 8.21, 8.22, 8.27, 8.28, 8.29_
-- [ ] 7.10 Run lifecycle: interrupted-run handling, evidence fingerprint before/after, immutability of completed runs, computed "evidence has changed" label, disclosure of state-changing traffic by source and effect and of unknown operations, verification API
+- [x] 7.10 Run lifecycle: interrupted-run handling, evidence fingerprint before/after, immutability of completed runs, computed "evidence has changed" label, disclosure of state-changing traffic by source and effect and of unknown operations, verification API
   - _Requirements: 8.8, 8.11, 8.25, 8.26, 8.38_
-- [ ] 7.11 Verification tests from `docs/testing-strategy.md`: exhaustive permission matrix; side-effecting `GET`; unknown operations; conflicting declarations; generated state-changing requests; whole-sequence blocking; dispatcher refusal when the plan is wrong; mutation tests of the verifier and of the classifier; evidence-version, state, formula and display-denominator tests
+- [x] 7.11 Verification tests from `docs/testing-strategy.md`: exhaustive permission matrix; side-effecting `GET`; unknown operations; conflicting declarations; generated state-changing requests; whole-sequence blocking; dispatcher refusal when the plan is wrong; mutation tests of the verifier and of the classifier; evidence-version, state, formula and display-denominator tests
   - _Requirements: 8.5, 8.6, 8.15, 8.17, 8.18, 8.21, 8.22, 8.23, 8.24, 8.26, 8.27, 8.28, 8.29, 8.30, 8.31, 8.32, 8.33, 8.34, 8.35, 8.36, 8.37, 8.38, 8.39, 3.8, 3.9, 4.5, 5.7_
 
 ## Slice 8 — Frontend and final polish

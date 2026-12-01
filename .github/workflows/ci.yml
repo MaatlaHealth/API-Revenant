@@ -68,7 +68,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [outbound, foundation, evidence, reconstruction, adapter, runtime]
+        check: [outbound, foundation, evidence, reconstruction, adapter, runtime, verification]
     defaults:
       run:
         working-directory: backend

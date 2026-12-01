@@ -30,6 +30,7 @@ from revenant.api import (
     projects,
     reconstruction,
     runtime,
+    verification,
 )
 from revenant.api.errors import install_error_handlers
 from revenant.config import Settings, startup_problems
@@ -45,6 +46,7 @@ from revenant.runtime.traces import TracePipeline
 from revenant.security.credentials import MasterKeys
 from revenant.security.outbound import GuardedBackend, OutboundPolicy, build_outbound_client
 from revenant.security.redaction import SECRETS
+from revenant.verification.service import mark_interrupted
 
 
 def create_app(settings: Settings | None = None, *, supervised: bool | None = None) -> FastAPI:
@@ -101,6 +103,8 @@ def create_app(settings: Settings | None = None, *, supervised: bool | None = No
             await asyncio.to_thread(lease.acquire_or_wait, force=settings.lease_force_acquire)
             lease.start()
             await asyncio.to_thread(recover, database, settings, state)
+            # A run that was in progress when the last process stopped is errored.
+            await asyncio.to_thread(mark_interrupted, database)
             traces.start()
         else:
             log.warning("runtime_not_started", reason="the database schema is not current")
@@ -108,6 +112,8 @@ def create_app(settings: Settings | None = None, *, supervised: bool | None = No
             yield
         finally:
             lease.stop_accepting()
+            for task in list(app.state.verification_tasks):
+                task.cancel()
             await proxy.wait_idle(timing.lifetime)
             await traces.drain(timing.trace_drain)
             await asyncio.to_thread(lease.stop)
@@ -130,6 +136,7 @@ def create_app(settings: Settings | None = None, *, supervised: bool | None = No
     app.state.traces = traces
     app.state.proxy = proxy
     app.state.outbound_backend = backend
+    app.state.verification_tasks = set()
     # Path entry. The proxy reads the original path itself, so nothing here rewrites it.
     app.mount("/runtime", cast(Any, proxy))
     # What the server runs: the dispatcher decides by host before anything else.
@@ -155,6 +162,7 @@ def create_app(settings: Settings | None = None, *, supervised: bool | None = No
     app.include_router(credentials.router)
     app.include_router(runtime.router)
     app.include_router(demo.router)
+    app.include_router(verification.router)
 
     @app.get("/healthz", include_in_schema=False)
     async def healthz() -> dict[str, str]:
