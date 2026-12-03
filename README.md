@@ -2,7 +2,7 @@
 
 **The dead shouldn't break the living.**
 
-API Revenant is a design for reconstructing discontinued or breaking APIs from incomplete historical evidence, generating executable compatibility adapters for replacement services, and verifying whether existing applications can keep operating without rewriting their client code.
+API Revenant reconstructs a discontinued or breaking API from the evidence it left behind, compiles a declarative compatibility adapter for the service that replaced it, runs that adapter as a proxy so existing clients keep working without a code change, and verifies how much of the old behaviour really came back.
 
 It reconstructs *observable interface behaviour*. It does not recover hidden source code or undocumented business logic. Every reconstructed behaviour is classified as **observed**, **inferred** or **unknown**, and linked to the evidence behind it.
 
@@ -119,11 +119,12 @@ The transport was accepted as an application dependency only after the spike pas
 | [docs/security.md](docs/security.md) | Threat model and controls |
 | [docs/testing-strategy.md](docs/testing-strategy.md) | Verification layers and the project's own test plan |
 | [docs/demo-environment.md](docs/demo-environment.md) | GravePay → NovaPay demonstration design |
-| [docs/local-development.md](docs/local-development.md) | Intended local workflow (becomes runnable as slices land) |
+| [docs/local-development.md](docs/local-development.md) | Running the backend, the demonstration and the frontend locally |
 | [docs/deployment.md](docs/deployment.md) | Render and Netlify configuration, deployment record (empty) |
 | [docs/kiro-usage.md](docs/kiro-usage.md) | What was generated for Kiro vs. what was done in Kiro |
+| [docs/submission.md](docs/submission.md) | Kiroween 2026 checklist: what the rules require, what is still missing, drafts |
 
-These documents describe the intended design. Where they use the present tense, read it as specification, not as a description of running software.
+The design documents were written before the code. The status table above, and the notes inside each document, say where the implementation differs.
 
 ## Kiro
 
