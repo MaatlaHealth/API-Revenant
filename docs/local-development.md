@@ -1,6 +1,6 @@
 # Local Development
 
-> Status: slice 1 is implemented. The backend section below is runnable today; the frontend, demonstration and database sections describe the intended workflow and become runnable as later slices land.
+> Status: the backend, the demonstration and the frontend sections are runnable today. The Docker commands are written but have never been run.
 
 ## Prerequisites
 
@@ -68,15 +68,31 @@ Tests create a fresh SQLite database per test from the real migrations. To run t
 
 Rotating the master key: set `REVENANT_SECRET_KEY` to the new key and `REVENANT_SECRET_KEY_PREVIOUS` to the old one, then run `python -m revenant.maintenance rotate-master-key`.
 
-## Frontend (Stage 4)
+## Frontend
+
+The quickest way to see the interface with data in it is the stack runner. From the repository root it starts the NovaPay simulator (port 8101) and the backend (port 8000) with a temporary database, and with `--seed` it also prepares the demonstration project and runs the legacy client once, so every screen has something real to show:
+
+```powershell
+python demo/run_stack.py --seed
+```
+
+It prints the admin token it is using (set `REVENANT_ADMIN_TOKEN` first to choose your own). Leave it running, and in a second terminal:
 
 ```powershell
 cd frontend
-npm install
+```
+
+```powershell
+npm ci
+```
+
+```powershell
 npm run dev
 ```
 
-Open http://localhost:3000. The app asks for the admin token from your `.env` the first time.
+Open http://localhost:3000 and paste the admin token when asked. The token is kept in the browser tab's session storage and is never part of the build. The backend address comes from `NEXT_PUBLIC_API_URL` (`frontend/.env.example`), default `http://localhost:8000`.
+
+Checks, from `frontend`: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
 
 ## Demonstration (Stage 3)
 

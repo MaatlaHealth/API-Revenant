@@ -4,17 +4,19 @@ instances (requirements 7.28, 7.29, 7.36, 9.1 to 9.3)."""
 from __future__ import annotations
 
 import os
+import socket
 import subprocess
 import sys
 
 import httpx
+import pytest
 from fastapi.testclient import TestClient
 
 from revenant.main import create_app
 from tests.conftest import make_settings
 from tests.integration.test_evidence_api import base
-from tests.integration.test_runtime_e2e import ADMIN, KEY, prepare, runtime_settings
-from tests.live import REPO, load_simulator, serve
+from tests.integration.test_runtime_e2e import ADMIN, KEY, Stack, prepare, runtime_settings
+from tests.live import REPO, load_simulator, run_client, serve
 
 
 def test_seeding_the_demonstration_is_idempotent_and_labelled(
@@ -61,6 +63,75 @@ def test_the_seed_reports_missing_demonstration_files(migrated_url: str, tmp_pat
         assert response.status_code == 409
         assert response.json()["error"]["code"] == "not_configured"
         assert client.get("/api/v1/projects", headers=admin).json()["total"] == 0
+
+
+SIMULATOR_AUTH = {"Authorization": "Bearer replacement-demo-token"}
+
+
+def test_the_hosted_simulator_is_absent_unless_enabled(client: TestClient) -> None:
+    response = client.get("/demo/novapay/payments/P-1001", headers=SIMULATOR_AUTH)
+    assert response.status_code == 404
+
+
+def test_the_hosted_simulator_answers_under_its_prefix(migrated_url: str) -> None:
+    app = create_app(make_settings(migrated_url, enable_demo_simulator=True), supervised=False)
+    with TestClient(app) as client:
+        assert client.get("/demo/novapay/payments/P-1001").status_code == 401
+        found = client.get("/demo/novapay/payments/P-1001", headers=SIMULATOR_AUTH)
+        assert found.status_code == 200, found.text
+        assert found.json()["payment_id"] == "P-1001"
+        # The sandbox controls work under the prefix, without credentials, as they
+        # do when the simulator runs on its own.
+        state = client.get("/demo/novapay/__sandbox/default/state")
+        assert state.status_code == 200 and state.json()["sandbox"] == "default"
+        # The management API is unaffected and still needs the admin token.
+        assert client.get("/api/v1/projects").status_code == 401
+
+
+def test_the_hosted_simulator_is_not_served_on_other_hosts(migrated_url: str) -> None:
+    settings = make_settings(migrated_url, enable_demo_simulator=True,
+                             public_hosts="manage.example.test")
+    # The dispatcher is what the server runs; it chooses the surface by host.
+    with TestClient(create_app(settings, supervised=False).state.dispatcher) as client:
+        on_management = client.get("/demo/novapay/payments/P-1001",
+                                   headers={**SIMULATOR_AUTH, "Host": "manage.example.test"})
+        assert on_management.status_code == 200
+        elsewhere = client.get("/demo/novapay/payments/P-1001",
+                               headers={**SIMULATOR_AUTH, "Host": "legacy.example.test"})
+        assert elsewhere.status_code == 421
+        assert "payment_id" not in elsewhere.text
+
+
+def test_enabling_the_simulator_without_its_files_stops_start_up(
+    migrated_url: str, tmp_path: object
+) -> None:
+    settings = make_settings(migrated_url, enable_demo_simulator=True, demo_dir=str(tmp_path))
+    with pytest.raises(RuntimeError, match="simulator was not found"):
+        create_app(settings, supervised=False)
+
+
+def test_the_runtime_can_use_the_hosted_simulator_as_its_replacement(
+    migrated_url: str, project_id: str
+) -> None:
+    """The hosted arrangement: one process serves the management API, the runtime
+    and the simulator, and the runtime reaches the simulator over the process's
+    own origin, through the outbound guard like any other upstream."""
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    origin = f"http://127.0.0.1:{port}"
+    settings = runtime_settings(migrated_url, origin, enable_demo_simulator=True)
+    app = create_app(settings, supervised=False)
+    with serve(app.state.dispatcher, port) as backend, httpx.Client(
+            base_url=backend, headers=ADMIN, timeout=60) as admin:
+        prepare(admin, project_id, f"{origin}/demo/novapay", hosts=[])
+        result = run_client(f"{backend}/runtime/gravepay")
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert "OK: GravePay behaved as this client expects." in result.stdout
+        stack = Stack(settings, None, origin, backend, project_id, admin)
+        events = stack.events(kind="request")
+        assert len(events) == 5
+        assert all(item["outcome"] == "ok" and item["upstream_status"] for item in events)
 
 
 def test_the_demonstration_runner_shows_before_and_after() -> None:

@@ -34,10 +34,10 @@ def load_simulator() -> ModuleType:
 
 
 @contextlib.contextmanager
-def serve(app: Any) -> Iterator[str]:
-    """Serve an ASGI app on a free local port. Yields its base URL."""
-    config = uvicorn.Config(app, host="127.0.0.1", port=0, log_level="error", access_log=False,
-                            lifespan="on")
+def serve(app: Any, port: int = 0) -> Iterator[str]:
+    """Serve an ASGI app on a local port (a free one by default). Yields its base URL."""
+    config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error",
+                            access_log=False, lifespan="on")
     server = uvicorn.Server(config)
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()

@@ -6,8 +6,9 @@ interface can label everything in it as demonstration data.
 
 from __future__ import annotations
 
+import importlib.util
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy import select
@@ -34,6 +35,28 @@ def demo_directory(settings: Settings) -> Path:
     if settings.demo_dir:
         return Path(settings.demo_dir)
     return Path(__file__).resolve().parents[3] / "demo"
+
+
+SIMULATOR_PATH = "/demo/novapay"
+
+
+def load_simulator(settings: Settings) -> Any:
+    """The fictional NovaPay simulator, loaded from the demonstration directory.
+
+    It is a separate program that imports nothing from API Revenant. It is loaded
+    by file path so that it stays one: the backend never imports it by name.
+    """
+    source = demo_directory(settings) / "novapay" / "simulator" / "app.py"
+    if not source.is_file():
+        raise RuntimeError(
+            "REVENANT_ENABLE_DEMO_SIMULATOR is set but the simulator was not found at "
+            f"{source}. Set REVENANT_DEMO_DIR or turn the setting off.")
+    spec = importlib.util.spec_from_file_location("novapay_simulator_hosted", source)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"The simulator at {source} could not be loaded.")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.app
 
 
 @router.post("/seed")

@@ -89,7 +89,9 @@ app = FastAPI(title="NovaPay simulator (fictional)", docs_url=None, redoc_url=No
 
 @app.middleware("http")
 async def gate(request: Request, call_next: Any) -> Any:
-    if request.url.path.startswith("/__sandbox/"):
+    # The path within this application, whether it is served on its own or under a prefix.
+    path = request.scope["path"].removeprefix(request.scope.get("root_path", ""))
+    if path.startswith("/__sandbox/"):
         return await call_next(request)
     # NovaPay knows nothing of GravePay keys. Receiving one means a legacy
     # credential was forwarded, which the demonstration treats as a failure.

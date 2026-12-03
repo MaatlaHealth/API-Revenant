@@ -139,6 +139,12 @@ def create_app(settings: Settings | None = None, *, supervised: bool | None = No
     app.state.verification_tasks = set()
     # Path entry. The proxy reads the original path itself, so nothing here rewrites it.
     app.mount("/runtime", cast(Any, proxy))
+    if settings.enable_demo_simulator:
+        # Hosted demonstration: the fictional replacement, served by this process
+        # on the management hosts only. The runtime reaches it over the public
+        # origin like any other upstream, so the outbound guard is unchanged.
+        app.mount(demo.SIMULATOR_PATH, cast(Any, demo.load_simulator(settings)))
+        log.info("demo_simulator_mounted", path=demo.SIMULATOR_PATH)
     # What the server runs: the dispatcher decides by host before anything else.
     app.state.dispatcher = HostDispatcher(app, proxy, state, settings)
 

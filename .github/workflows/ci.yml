@@ -189,3 +189,39 @@ jobs:
           python -m alembic downgrade base
           python -m alembic upgrade head
           python -m alembic current
+
+  # The interface: dependencies exactly as locked, then lint, types, unit tests
+  # and a production build. No backend is needed; the build has no data in it.
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Type check
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Production build
+        run: npm run build
+      - name: The only value built into the browser bundle is the backend URL
+        run: |
+          found="$(grep -rhoE 'NEXT_PUBLIC_[A-Z0-9_]+' src .env.example | sort -u | tr '\n' ' ')"
+          echo "public build variables: $found"
+          test "$found" = "NEXT_PUBLIC_API_URL "

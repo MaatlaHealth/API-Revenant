@@ -1,0 +1,52 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Design tokens. Three surface steps, one accent, semantic colours for meaning only. */
+:root {
+  --ink: #0d0f13;
+  --surface-1: #14171d;
+  --surface-2: #1c2029;
+  --line: #2b303b;
+  --text: #e7e9ee;
+  --muted: #9ba3b1;
+  --accent: #aab0f5;
+  --accent-ink: #11132b;
+  --ok: #7bd0a0;
+  --bad: #f08a80;
+  --warn: #e5bd6b;
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--ink);
+  color: var(--text);
+}
+
+body {
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

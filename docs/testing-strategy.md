@@ -183,7 +183,7 @@ The definitions are in `architecture.md` §6. Tests:
 
 - The run summary API always returns, together: BC with `behaviours_tested` / `behaviours_total` **and** `checks_executed` / `checks_planned_executable`; EC with its numerator and denominator; the five state counts with the fully/partially split; the Unresolved, Not assessed and partially verified lists. A response missing any of them fails schema validation.
 - `checks_planned_executable = passed + failed + skipped + error` and excludes `unresolved` checks, which are reported beside it.
-- Frontend component test: the compatibility figure cannot render without both denominators ("of N behaviours" and "of K planned checks executed"), the evidence coverage figure and the five-state breakdown with partial verification shown; "low tested share" appears when TS < 0.5; an undefined metric renders as "—".
+- *Not written as a component test.* The report component takes the whole run summary as one typed value, so the type check refuses a figure without its denominators, and unit tests in `frontend/src/lib/__tests__` cover the wording of both bases, the undefined-metric dash, rounding that never shows 100 % or 0 % for a value that is not, and the five-state rows. Intended component test: the compatibility figure cannot render without both denominators ("of N behaviours" and "of K planned checks executed"), the evidence coverage figure and the five-state breakdown with partial verification shown; "low tested share" appears when TS < 0.5; an undefined metric renders as "—".
 
 ## Part 2 — The project's own test suite
 
@@ -198,7 +198,7 @@ The definitions are in `architecture.md` §6. Tests:
 | Resilience | `backend/tests/resilience` | Restart recovery, trace pipeline, database loss, concurrency, worker constraint, instance lease, request lifetime |
 | Architecture | `backend/tests/architecture` | Import-graph rules |
 | End-to-end | `backend/tests/e2e` | The full workflow on the demonstration data |
-| Frontend | `frontend/` | Component tests; one Playwright journey over the real backend |
+| Frontend | `frontend/` | Unit tests of formatting and the API client (Vitest). Component tests and the Playwright journey are not written; the screens were walked through by hand against the real backend |
 
 ### Engine property tests (Hypothesis)
 

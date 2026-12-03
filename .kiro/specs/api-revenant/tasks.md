@@ -167,29 +167,29 @@ Rules for every slice:
 
 *Done when:* the whole workflow can be run in the browser against the real backend, the application is deployed to Render and Netlify, and the deployment record is filled in from an actual deployment.
 
-- [ ] 8.1 Frontend foundation: Next.js app, design tokens, typed API client, token gate, error and empty states
+- [x] 8.1 Frontend foundation: Next.js app, design tokens, typed API client, token gate, error and empty states
   - _Requirements: 10.2, 10.4, 10.6_
-- [ ] 8.2 Landing page
+- [x] 8.2 Landing page
   - _Requirements: 10.1_
-- [ ] 8.3 Projects list and creation
+- [x] 8.3 Projects list and creation
   - _Requirements: 1.1, 1.3, 10.1, 10.5_
-- [ ] 8.4 Workspace: Evidence Vault (upload, parsed endpoints, provenance, missing evidence, evidence version and stale-reconstruction notice)
+- [x] 8.4 *(Uploading through the file picker was not clicked in the walkthrough; the request it sends matches the backend's schema.)* Workspace: Evidence Vault (upload, parsed endpoints, provenance, missing evidence, evidence version and stale-reconstruction notice)
   - _Requirements: 2.8, 2.10, 3.7, 10.1, 10.3_
-- [ ] 8.5 Workspace: comparison and mapping review (side-by-side contracts, approvals, operation effects with Unknown shown as needing a decision, invariants, gaps, behaviour inventory and inventory difference)
+- [x] 8.5 Workspace: comparison and mapping review (side-by-side contracts, approvals, operation effects with Unknown shown as needing a decision, invariants, gaps, behaviour inventory and inventory difference)
   - _Requirements: 4.1, 4.2, 4.5, 3.9, 10.1_
-- [ ] 8.6 Workspace: verification (three layers, traffic permissions with the permission matrix, planned requests by source and effect before a run, disclosure of state-changing traffic on each run, both metrics with all denominators, five-state breakdown with partial verification, unresolved, unknown and not-assessed lists, diffs, overlap disclosure, evidence version and "evidence has changed" label)
+- [x] 8.6 Workspace: verification (three layers, traffic permissions with the permission matrix, planned requests by source and effect before a run, disclosure of state-changing traffic on each run, both metrics with all denominators, five-state breakdown with partial verification, unresolved, unknown and not-assessed lists, diffs, overlap disclosure, evidence version and "evidence has changed" label)
   - _Requirements: 8.7, 8.13, 8.23, 8.26, 8.27, 8.29, 8.30, 8.38, 10.1, 10.2, 10.7_
-- [ ] 8.7 Workspace: runtime (controls, health including trace counters, lease state and in-flight requests, persisted requests, traces with sanitised queries)
+- [x] 8.7 Workspace: runtime (controls, health including trace counters, lease state and in-flight requests, persisted requests, traces with sanitised queries)
   - _Requirements: 7.8, 7.16, 10.1_
-- [ ] 8.8 Settings (project configuration, inbound keys, outbound credentials with rotation and rollback, legacy hosts, runtime configuration)
+- [x] 8.8 *(The request lifetime and trace queue are shown but cannot be changed per project; the backend has no such setting.)* Settings (project configuration, inbound keys, outbound credentials with rotation and rollback, legacy hosts, runtime configuration)
   - _Requirements: 10.1, 11.3, 11.7, 11.8_
 - [ ]* 8.9 Playwright journey over the real backend
   - _Requirements: 10.2, 10.3_
-- [ ] 8.10 Full test suite, type checks and lint green; manual walkthrough in the browser; accessibility and responsive checks; secret scan of the repository
+- [x] 8.10 *(Lint, type checks and tests are green; the walkthrough was done by hand in a browser at desktop width with overflow checks at 375 px. No screen-reader pass and no automated accessibility audit were run.)* Full test suite, type checks and lint green; manual walkthrough in the browser; accessibility and responsive checks; secret scan of the repository
   - _Requirements: 10.6, 12.4_
-- [ ] 8.11 Finalise `render.yaml`, `netlify.toml`, backend Dockerfile, migration-on-start, `--workers 1`, `--no-access-log` and `WEB_CONCURRENCY=1` everywhere, `REVENANT_PUBLIC_HOSTS` set; confirm no configuration for any other backend target exists
+- [x] 8.11 *(The Dockerfile has still never been built.)* Finalise `render.yaml`, `netlify.toml`, backend Dockerfile, migration-on-start, `--workers 1`, `--no-access-log` and `WEB_CONCURRENCY=1` everywhere, `REVENANT_PUBLIC_HOSTS` set; confirm no configuration for any other backend target exists
   - _Requirements: 12.3, 7.18, 7.22, 6.18_
-- [ ] 8.12 PostgreSQL verification of lease behaviour between two real processes (acquire race, handover, stale recovery); hosted demo simulator mount; production configuration checklist
+- [ ] 8.12 *(Partly done. The hosted simulator mount is implemented and tested, including the unchanged client through a backend that uses its own simulator, and the checklist is in `docs/deployment.md`. Not written: the lease test between two real processes on PostgreSQL; the lease tests run on PostgreSQL in CI inside one process.)* PostgreSQL verification of lease behaviour between two real processes (acquire race, handover, stale recovery); hosted demo simulator mount; production configuration checklist
   - _Requirements: 12.1, 7.19, 7.26, 7.29, 7.30, 7.36_
 - [ ] 8.13 Deploy to Render and Netlify, verify (including one deployment handover and one restart), and fill in the deployment record in `docs/deployment.md`
 - [ ] 8.14 Record real Kiro sessions in `docs/kiro-usage.md`

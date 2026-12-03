@@ -42,7 +42,7 @@ Notes:
 ## Frontend on Netlify
 
 1. **Add new site → Import an existing project**, select the repository. `netlify.toml` sets the base directory to `frontend`.
-2. Set `NEXT_PUBLIC_API_URL` to the backend's public URL.
+2. Set `NEXT_PUBLIC_API_URL` to the backend's public URL, without a trailing slash. It is read at build time, so changing it needs a new deploy. Netlify detects Next.js and adds its own runtime; no plugin is pinned in `netlify.toml`.
 3. Deploy, then add the resulting site URL to `REVENANT_CORS_ORIGINS` on the backend and redeploy the backend.
 
 The admin token is **not** a Netlify variable. Operators enter it in the app.
@@ -57,7 +57,7 @@ The admin token is **not** a Netlify variable. Operators enter it in the app.
 - [ ] `REVENANT_TRUST_FORWARDED_HOST` unset (set it only together with `REVENANT_TRUSTED_PROXIES`)
 - [ ] A request with an unknown `Host` header returns `421`; `/api/v1` on a legacy hostname is not served
 - [ ] `REVENANT_LEASE_FORCE_ACQUIRE` unset
-- [ ] `/system/info` shows `lease.state: held` after start
+- [ ] `/readyz` reports `lease: held` after start, and the Runtime screen shows the lease as held (`/system/info` is not implemented)
 - [ ] Runtime health shows `traces.writer: running` and zero dropped traces after a smoke test
 - [ ] `REVENANT_CORS_ORIGINS` lists only the frontend origin
 - [ ] `/readyz` healthy after deploy
@@ -65,7 +65,18 @@ The admin token is **not** a Netlify variable. Operators enter it in the app.
 
 ## Hosted demonstration upstream
 
-The production outbound guard blocks private addresses, so a hosted runtime cannot reach a NovaPay simulator on `localhost`. For a hosted demonstration, the simulator is mounted inside the backend at `/demo/novapay` and enabled by `REVENANT_ENABLE_DEMO_SIMULATOR=true`; the demo project's replacement URL is then the backend's own public HTTPS origin, which passes the guard without weakening it.
+The production outbound guard blocks private addresses, so a hosted runtime cannot reach a NovaPay simulator on `localhost`. With `REVENANT_ENABLE_DEMO_SIMULATOR=true` the backend serves the fictional simulator itself at `/demo/novapay`, on the management hosts only. The demonstration project's replacement URL is then `https://<service>.onrender.com/demo/novapay`: the runtime calls its own public origin through the outbound guard like any other upstream, and the guard is not weakened.
+
+To set it up after the first deploy:
+
+1. In the app, **Load the demonstration**.
+2. In the project's **Settings**, set the replacement URL to `https://<service>.onrender.com/demo/novapay`.
+3. Still in Settings, set the replacement credential to the value of `NOVAPAY_TOKEN` (Render generates it; read it in the dashboard) and add a legacy client key.
+4. Review and approve mappings, compile, verify, start the runtime.
+
+The simulator holds sample data in memory, so a restart resets it. It is a separate program loaded from `demo/novapay/simulator` and imports nothing from the backend.
+
+Tested locally: a test starts one backend process with the simulator enabled and runs the unchanged client through it. **Not yet tried on Render**; in particular, a free instance calling its own public URL has not been observed.
 
 ## Deployment record
 

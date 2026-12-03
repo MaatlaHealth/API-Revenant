@@ -33,8 +33,15 @@ services:
         fromDatabase:
           name: revenant-db
           property: connectionString
+      # Serves the fictional NovaPay simulator at /demo/novapay on this service, so
+      # the demonstration project can use https://<this host>/demo/novapay as its
+      # replacement URL. Remove both entries if you do not want the demonstration.
       - key: REVENANT_ENABLE_DEMO_SIMULATOR
         value: "true"
+      # The simulator's bearer token. Render generates it; copy it from the
+      # dashboard into the demonstration project's replacement credential.
+      - key: NOVAPAY_TOKEN
+        generateValue: true
       # Set these in the Render dashboard; never commit values.
       - key: REVENANT_SECRET_KEY
         sync: false

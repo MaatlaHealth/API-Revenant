@@ -6,9 +6,9 @@ API Revenant is a design for reconstructing discontinued or breaking APIs from i
 
 It reconstructs *observable interface behaviour*. It does not recover hidden source code or undocumented business logic. Every reconstructed behaviour is classified as **observed**, **inferred** or **unknown**, and linked to the evidence behind it.
 
-## Status: slices 1 to 7 of 8 implemented
+## Status: built and tested locally; not deployed
 
-**The backend works end to end; there is no user interface yet and nothing has been deployed.** Seven of eight implementation slices are in place. An unchanged legacy client can be served by the compatibility runtime on a local machine, and an adapter can be verified against the evidence. The frontend and deployment (slice 8) do not exist.
+**The whole workflow runs in the browser against the real backend on a local machine. Nothing has been deployed.** All eight slices have code. The interface (Next.js) covers evidence, comparison and review, the adapter, verification, the runtime and settings, and shows only what the backend returns. Still open: deployment to Render and Netlify and its record (needs the owner's accounts), real Kiro sessions, a lease test between two real processes on PostgreSQL, part of the runtime test tables (task 6.14), and a browser-automation journey. The Docker files have never been built.
 
 | Area | State |
 |---|---|
@@ -32,7 +32,8 @@ It reconstructs *observable interface behaviour*. It does not recover hidden sou
 | Trace pipeline: bounded queue, size cap, batched writer with bounded retry, loss counters and loss events, drain on shutdown | **Implemented and tested** |
 | Verification: offline fixture replay, contract checks against the legacy specification with a third-party validator, live replay and generated checks through the runtime to a declared test target, three traffic permissions (all off by default) enforced by a planner and again by a dispatcher, five behaviour states, behavioural compatibility and evidence coverage with every denominator, immutable runs | **Implemented and tested** (`backend/revenant/verification`), with a mutation check. Tested against the fictional simulator only |
 | Demonstration services: NovaPay simulator (imports no API Revenant code), the unchanged GravePay client with a recorded checksum, `demo/run_demo.py` | **Implemented and tested.** Fictional services, sample data |
-| Frontend | **Not implemented.** `frontend/` is a placeholder |
+| Frontend: landing page, projects, and a workspace per project (evidence, review, adapter, verification, runtime, settings) | **Implemented** (`frontend/`). Lint, type check, 17 unit tests of the formatting and API-client code, and a production build run in CI. Walked through by hand in a browser against the real backend; there are no component tests and no automated browser journey |
+| Hosted demonstration: the fictional simulator served by the backend at `/demo/novapay` when `REVENANT_ENABLE_DEMO_SIMULATOR=true` | **Implemented and tested locally**, including the unchanged client running through a backend that uses its own simulator. Not tried on Render |
 | Docker Compose demonstration | **Written, never built or run** (Docker is not installed on the development machine). The same demonstration runs without Docker and is exercised by the tests |
 | Deployment (Render, Netlify) | **Configuration drafted, never deployed** |
 | Kiro project files (`.kiro/`) | **Authored outside Kiro and not yet loaded in it** |
@@ -128,7 +129,7 @@ These documents describe the intended design. Where they use the present tense, 
 
 The `.kiro/` directory contains the project spec (`specs/api-revenant`), steering documents, three custom agents and a hooks file. They were written to Kiro's documented formats but **authored outside Kiro and not yet loaded in it**; `docs/kiro-usage.md` records that distinction and is where real Kiro sessions are to be logged. No Kiro usage is claimed.
 
-## Planned stack
+## Stack
 
 FastAPI · Pydantic · SQLAlchemy · Alembic · HTTPX on httpcore · Hypothesis · Next.js · TypeScript · Tailwind CSS · SQLite (local) · PostgreSQL (production) · Render · Netlify
 
@@ -146,7 +147,7 @@ Development proceeds in vertical slices, each ending in something that runs and 
 | 5 | Adapter compilation | Implemented |
 | 6 | Runtime and unchanged-client demonstration | Implemented (Docker files untested) |
 | 7 | Independent verification | Implemented |
-| 8 | Frontend and final polish | Not started |
+| 8 | Frontend and final polish | Frontend and deployment configuration implemented; **not deployed**; tasks 8.9, 8.12 (part), 8.13 and 8.14 open |
 
 ## Security
 

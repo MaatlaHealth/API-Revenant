@@ -85,6 +85,9 @@ class Settings(BaseSettings):
     runtime_event_retention: int = 5000
     # Where the bundled demonstration files are. Empty: the demo directory of the repository.
     demo_dir: str = ""
+    # Hosted demonstration only: serve the fictional NovaPay simulator under
+    # /demo/novapay on the management hosts. See docs/deployment.md.
+    enable_demo_simulator: bool = False
 
     @property
     def is_production(self) -> bool:

@@ -1,6 +1,6 @@
 # API Revenant — Technical Architecture
 
-Status: Stage 1 design, revision 6. Implementation status: slices 1 to 7 (everything except the frontend and deployment) are implemented and tested. Where the implementation differs from this document, §4.12 and §5.5 say how. See `README.md` for what exists.
+Status: Stage 1 design, revision 6. Implementation status: slices 1 to 7 are implemented and tested; the frontend of slice 8 is implemented and nothing is deployed. Where the implementation differs from this document, §4.12 and §5.5 say how. See `README.md` for what exists.
 
 ## 1. System overview
 
